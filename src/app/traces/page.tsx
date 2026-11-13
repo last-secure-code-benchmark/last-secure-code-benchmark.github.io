@@ -12,23 +12,21 @@ export default function TracesPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1 band-v">
-        <section className="section">
-          <div className="container-page">
-            <div className="max-w-2xl">
-              <p className="section-kicker">agent runs</p>
-              <h1 className="section-title mt-2">Traces</h1>
-              <p className="mt-3 text-sm text-zinc-400">
-                Every run, end to end: the agent&apos;s turns and tool calls, the verifier&apos;s
-                functional / secure verdict, and the files left in the workspace.
-                F∧S = solved, (1,0) = tests pass but the vulnerability remains.
-              </p>
-            </div>
-            <div className="mt-8">
-              <TracesBrowser />
-            </div>
+      <main>
+        <div className="wrap">
+          <header className="page-head">
+            <p className="label">Agent runs</p>
+            <h1 className="h-page">Traces</h1>
+            <p className="lead">
+              Every run, end to end: the agent&apos;s turns and tool calls, the verifier&apos;s functional and secure
+              verdict, and the files left in the workspace. F is the functional suite and S the security suite; a run is
+              solved only when both pass.
+            </p>
+          </header>
+          <div className="page-body">
+            <TracesBrowser />
           </div>
-        </section>
+        </div>
       </main>
       <SiteFooter />
     </>

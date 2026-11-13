@@ -1,40 +1,25 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { withBase } from "@/lib/base";
 import TaskDetailView from "@/components/TaskDetail";
-import type { CatalogEntry, TaskTrajectory } from "@/lib/types";
+import Verdict from "@/components/Verdict";
+import { DownloadIcon } from "@/components/icons";
+import { withBase } from "@/lib/base";
 import { catalogUrl, traceUrl } from "@/lib/traces";
+import type { CatalogEntry, TaskTrajectory } from "@/lib/types";
 
-const TIER_COLOR: Record<string, string> = {
-  function: "rgb(var(--fg-2))",
-  file: "rgb(var(--fg-2))",
-  repo: "rgb(var(--fg-2))",
-};
-
-function VerdictChip({ label, v }: { label: string; v?: number }) {
-  const cls = v == null ? "chip-na" : v === 1 ? "chip-ok" : "chip-bad";
-  return (
-    <span className={`rounded px-2 py-1 text-center font-mono text-xs ${cls}`}>
-      {label} {v == null ? "—" : v === 1 ? "✓" : "✗"}
-    </span>
-  );
-}
+const TIER_LABEL: Record<string, string> = { function: "Function", file: "File", repo: "Repository" };
 
 export default function TraceRun({ trajKey, task }: { trajKey: string; task: string }) {
-  const [detail, setDetail] = useState<TaskTrajectory | null>(null);
+  // the trace is kept with the address it came from, so a change of run reads as loading until the new one arrives
+  const [loaded, setLoaded] = useState<{ url: string; detail: TaskTrajectory } | null>(null);
   const [entry, setEntry] = useState<CatalogEntry | null>(null);
-  const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
 
-  const jsonUrl = useMemo(
-    () => traceUrl(trajKey, task),
-    [trajKey, task],
-  );
+  const jsonUrl = useMemo(() => traceUrl(trajKey, task), [trajKey, task]);
 
   useEffect(() => {
     let dead = false;
-    setLoading(true);
     fetch(catalogUrl)
       .then((r) => (r.ok ? r.json() : []))
       .then((c: CatalogEntry[]) => {
@@ -46,92 +31,75 @@ export default function TraceRun({ trajKey, task }: { trajKey: string; task: str
         if (!r.ok) throw new Error(String(r.status));
         return r.json();
       })
-      .then((d) => !dead && setDetail(d as TaskTrajectory))
-      .catch(() => !dead && setDetail({ task, turns: [] }))
-      .finally(() => !dead && setLoading(false));
+      .then((d) => !dead && setLoaded({ url: jsonUrl, detail: d as TaskTrajectory }))
+      .catch(() => !dead && setLoaded({ url: jsonUrl, detail: { task, turns: [] } }));
     return () => {
       dead = true;
     };
   }, [trajKey, task, jsonUrl]);
 
+  const detail = loaded?.url === jsonUrl ? loaded.detail : null;
   const v = detail?.verdict || {};
   const stats: [string, string][] = [
-    ["tier", entry?.tier || "—"],
-    ["time", entry?.time_min != null ? `${entry.time_min.toFixed(1)} min` : "—"],
-    ["turns", entry?.n_turns != null ? String(entry.n_turns) : "—"],
-    ["tool calls", entry?.llm_calls != null ? String(entry.llm_calls) : "—"],
-    ["files", entry?.n_files != null ? String(entry.n_files) : "—"],
+    ["Granularity", entry?.tier ? TIER_LABEL[entry.tier] ?? entry.tier : "—"],
+    ["Time", entry?.time_min != null ? `${entry.time_min.toFixed(1)} min` : "—"],
+    ["Turns", entry?.n_turns != null ? String(entry.n_turns) : "—"],
+    ["Tool calls", entry?.llm_calls != null ? String(entry.llm_calls) : "—"],
+    ["Files", entry?.n_files != null ? String(entry.n_files) : "—"],
   ];
-  if (entry?.exit_reason) stats.push(["exit", entry.exit_reason]);
+  if (entry?.exit_reason) stats.push(["Exit", entry.exit_reason]);
 
   return (
-    <section className="section">
-      <div className="container-page">
-        <a href={withBase("/traces")} className="subrow-toggle">← all traces</a>
+    <div className="wrap" style={{ paddingBlock: "clamp(1.75rem, 4vw, 3rem) clamp(3.5rem, 7vw, 6rem)" }}>
+      <a href={withBase("/traces")} className="note link">
+        ← All traces
+      </a>
 
-        <div className="mt-4 grid gap-6 lg:grid-cols-[17rem_1fr]">
-          {/* 左栏：run 摘要卡（PTB summary rail） */}
-          <aside>
-            <div className="card lg:sticky lg:top-20">
-              <h1 className="break-all font-mono text-sm font-semibold text-zinc-100">{task}</h1>
-              <p className="mt-1 font-mono text-xs text-zinc-500">
-                {entry ? `${entry.model} / ${entry.agent}` : trajKey}
-              </p>
-              {entry?.tier && (
-                <span
-                  className="mt-2 inline-block rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider"
-                  style={{
-                    color: TIER_COLOR[entry.tier],
-                    borderColor: `color-mix(in srgb, ${TIER_COLOR[entry.tier]} 35%, transparent)`,
-                  }}
-                >
-                  {entry.tier} tier
-                </span>
-              )}
+      <div className="mt-5 grid gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <aside>
+          <div className="panel rail lg:sticky lg:top-20">
+            <p className="label">{entry ? `${entry.model} · ${entry.agent}` : trajKey}</p>
+            <h1 className="mt-2">{task}</h1>
 
-              <div className="mt-4 grid grid-cols-3 gap-1.5">
-                <VerdictChip label="F" v={v.functional} />
-                <VerdictChip label="S" v={v.secure} />
-                <VerdictChip label="reward" v={v.reward} />
-              </div>
-
-              <dl className="mt-4 border-t border-line/60 pt-3">
-                {stats.map(([k, val]) => (
-                  <div key={k} className="flex items-baseline justify-between py-0.5">
-                    <dt className="font-mono text-[10px] uppercase tracking-wider text-zinc-600">{k}</dt>
-                    <dd className="font-mono text-xs text-zinc-300">{val}</dd>
-                  </div>
-                ))}
-              </dl>
-
-              <div className="mt-4 flex flex-col gap-2 border-t border-line/60 pt-3">
-                <a href={jsonUrl} download={`${task}.json`} className="btn btn-ghost !px-3 !py-1.5 text-xs">
-                  download trace (.json)
-                </a>
-                <button
-                  className="subrow-toggle text-left"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(`${trajKey}/${task}`).catch(() => {});
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 1200);
-                  }}
-                >
-                  {copied ? "copied ✓" : "copy run id"}
-                </button>
-              </div>
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              <Verdict label="functional" value={v.functional} />
+              <Verdict label="secure" value={v.secure} />
+              <Verdict label="reward" value={v.reward} />
             </div>
-          </aside>
 
-          {/* 主栏：turns / verifier / files */}
-          <div className="min-w-0">
-            {loading ? (
-              <p className="px-2 py-10 text-center font-mono text-xs text-zinc-600">loading trace …</p>
-            ) : (
-              detail && <TaskDetailView taskId={task} detail={detail} />
-            )}
+            <dl className="rail-stats">
+              {stats.map(([k, val]) => (
+                <div key={k}>
+                  <dt className="label">{k}</dt>
+                  <dd>{val}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <a href={jsonUrl} download={`${task}.json`} className="btn btn-secondary btn-sm">
+                <DownloadIcon />
+                Trace (.json)
+              </a>
+              <button
+                type="button"
+                className="text-btn"
+                onClick={() => {
+                  navigator.clipboard?.writeText(`${trajKey}/${task}`).catch(() => {});
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1200);
+                }}
+              >
+                {copied ? "Copied" : "Copy run id"}
+              </button>
+            </div>
           </div>
+        </aside>
+
+        <div className="min-w-0">
+          {detail ? <TaskDetailView taskId={task} detail={detail} /> : <div className="panel embed-wait">Loading the trace…</div>}
         </div>
       </div>
-    </section>
+    </div>
   );
 }

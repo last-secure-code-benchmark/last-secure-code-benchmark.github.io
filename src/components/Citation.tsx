@@ -1,6 +1,5 @@
-"use client";
-
-import { useState } from "react";
+import CodeBlock from "@/components/CodeBlock";
+import { LINKS } from "@/lib/links";
 
 const BIBTEX = `@misc{wu2026securecodebenchmarkcode,
   title={Last Secure Code Benchmark: Is the Code You Vibe Secure?},
@@ -12,43 +11,83 @@ const BIBTEX = `@misc{wu2026securecodebenchmarkcode,
   url={https://arxiv.org/abs/2610.14766}
 }`;
 
+/** The same entry with the author list broken over lines, so it reads without scrolling sideways. */
+const BIBTEX_SHOWN = BIBTEX.replace(/author=\{([^}]*)\}/, (_, names: string) => {
+  const list = names.split(" and ");
+  const lines: string[] = [];
+  for (let i = 0; i < list.length; i += 4) lines.push(list.slice(i, i + 4).join(" and "));
+  return `author={${lines.join(" and\n          ")}}`;
+});
+
+/** Authors and affiliations as on the paper. */
+const AUTHORS: [string, string][] = [
+  ["Tianyi Wu", "1,3"],
+  ["Chao Ge", "2"],
+  ["Peng Chen", "3"],
+  ["Fengji Zhang", "3"],
+  ["Yongxing Wu", "2"],
+  ["Yuchong Xie", "3"],
+  ["Jian Li", "3"],
+  ["Chaoyuan Peng", "3"],
+  ["Kaikai Zhang", "3"],
+  ["Dong Huang", "1"],
+  ["Mingzhe Du", "1"],
+  ["Yukai Huang", "2"],
+  ["Jiaheng Zhang", "1"],
+  ["Terry Yue Zhuo", "3,†"],
+  ["See-Kiong Ng", "1"],
+];
+const AFFILIATIONS: [string, string][] = [
+  ["1", "National University of Singapore"],
+  ["2", "Cloud Safety and Security, Alibaba Cloud, Alibaba Group"],
+  ["3", "Qwen Team, Alibaba Token Hub, Alibaba Group"],
+  ["†", "Corresponding author"],
+];
+
 export default function Citation() {
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(BIBTEX);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setCopied(false);
-    }
-  };
-
   return (
-    <section id="citation" className="section band">
-      <div className="container-page">
-        <div className="mx-auto max-w-3xl">
-          <p className="section-kicker">cite us</p>
-          <h2 className="section-title mt-2">Citation</h2>
-          <p className="mt-4 text-sm text-zinc-400">
-            If you use this work in your research, please cite the following:
-          </p>
-          <div className="bibtex-box mt-5">
-            <pre>
-              <code>{BIBTEX}</code>
-            </pre>
-            <button className="copy-btn" onClick={copy} title="Copy BibTeX">
-              {copied ? "Copied!" : "Copy"}
-            </button>
+    <section id="citation" className="section">
+      <div className="wrap">
+        <div className="sec-head">
+          <div>
+            <h2 className="h-section">Citation</h2>
+            <p className="sec-sub">If you use this work in your research, please cite the following:</p>
           </div>
-          <p className="mt-6 text-sm text-zinc-400">
-            For questions or feedback, contact{" "}
-            <a href="mailto:tianyi_wu@u.nus.edu" className="text-acc hover:underline">
-              Tianyi Wu
-            </a>
-            .
-          </p>
+        </div>
+
+        <div className="split sec-body">
+          <div>
+            <CodeBlock copyText={BIBTEX}>{BIBTEX_SHOWN}</CodeBlock>
+            <p className="note" style={{ marginTop: "1.1rem", fontSize: "0.95rem" }}>
+              For questions or feedback, contact{" "}
+              <a href={`mailto:${LINKS.email}`} className="link">
+                Tianyi Wu
+              </a>
+              .
+            </p>
+          </div>
+          <div>
+            <p className="label" style={{ marginBottom: "0.8rem" }}>
+              Authors
+            </p>
+            <p className="authors">
+              {AUTHORS.map(([name, marks], i) => (
+                <span key={name}>
+                  {name}
+                  <sup>{marks}</sup>
+                  {i < AUTHORS.length - 1 ? ", " : ""}
+                </span>
+              ))}
+            </p>
+            <p className="affils">
+              {AFFILIATIONS.map(([mark, name]) => (
+                <span key={mark}>
+                  <sup>{mark}</sup>
+                  {name}
+                </span>
+              ))}
+            </p>
+          </div>
         </div>
       </div>
     </section>

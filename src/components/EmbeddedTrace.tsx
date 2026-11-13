@@ -23,7 +23,7 @@ export default function EmbeddedTrace({ trajKey, task }: { trajKey: string; task
 
   if (detail) return <TaskDetailView taskId={task} detail={detail} />;
   return (
-    <div className="embed-wait">
+    <div className="panel embed-wait">
       <p>{failed ? "The trace could not be loaded." : "Loading the trace…"}</p>
     </div>
   );

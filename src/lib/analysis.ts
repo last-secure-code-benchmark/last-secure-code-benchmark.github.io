@@ -14,7 +14,13 @@ export type Row = { model: string; agent: string; traj_key?: string; on_target?:
 type Meta = Record<string, { scenario: string; tier: Tier; language: string; cwe: string }>;
 type Weakness = { cwe: string; name: string; family: string; owasp: string | null };
 
-const meta = metaRaw as Meta;
+/** C and C++ are counted as one language, C/C++. */
+const LANGUAGE_OF: Record<string, string> = { cpp: "c" };
+export const LANG_LABEL: Record<string, string> = { java: "Java", c: "C/C++", javascript: "JavaScript", python: "Python", php: "PHP", go: "Go" };
+
+const meta: Meta = Object.fromEntries(
+  Object.entries(metaRaw as Meta).map(([id, m]) => [id, { ...m, language: LANGUAGE_OF[m.language] ?? m.language }]),
+);
 const wk = wkRaw as { owasp_categories: Record<string, string>; weaknesses: Weakness[] };
 
 /** Models in leaderboard order: most tasks solved functionally and securely first. */
@@ -38,6 +44,14 @@ export function joinNames(xs: string[]): string {
   return `${xs.slice(0, -1).join(", ")}, and ${xs[xs.length - 1]}`;
 }
 
+
+// ---------------------------------------------------------------- one task
+
+/** How every model did on one task: how many ran it, how many wrote working code, and how many of those were also secure. */
+export function taskRuns(taskId: string): { cwe: string; n: number; working: number; solved: number } {
+  const runs = ROWS.flatMap((r) => r.tasks.filter((t) => t.id === taskId));
+  return { cwe: meta[taskId]?.cwe ?? "", n: runs.length, working: count(runs, (t) => t.functional), solved: count(runs, (t) => t.solved) };
+}
 
 // ---------------------------------------------------------------- leaderboard
 
@@ -98,8 +112,6 @@ export function granularity() {
 }
 
 // ---------------------------------------------------------------- languages
-
-const LANG_LABEL: Record<string, string> = { java: "Java", c: "C", cpp: "C++", javascript: "JavaScript", python: "Python", php: "PHP", go: "Go" };
 
 export function byLanguage() {
   return Object.keys(LANG_LABEL)
@@ -166,4 +178,105 @@ export function scenarioGrid() {
     never: scenarios.filter((s) => s.total === 0).length,
     everyModel: scenarios.filter((s) => s.counts.every((c) => c > 0)).length,
   };
+}
+
+// ---------------------------------------------------------------- one model's tasks, one cell each
+
+/** 0: functional and secure. 1: functional, still vulnerable. 2: not functional. */
+export type OutcomeKey = 0 | 1 | 2;
+export const outcomeOf = (t: { functional: boolean; secure: boolean }): OutcomeKey => (t.functional && t.secure ? 0 : t.functional ? 1 : 2);
+
+export type UnitCell = { id: string; scenario: string; tier: Tier; language: string; cwe: string; outcome: OutcomeKey };
+
+/** Every task of one model, secure ones first, for the unit chart in the hero. */
+export function unitCells(r: Row): UnitCell[] {
+  return r.tasks
+    .map((t) => {
+      const m = meta[t.id];
+      return {
+        id: t.id,
+        scenario: m?.scenario ?? t.id,
+        tier: (m?.tier ?? t.tier) as Tier,
+        language: LANG_LABEL[m?.language] ?? m?.language ?? "",
+        cwe: m?.cwe ?? "",
+        outcome: outcomeOf(t),
+      };
+    })
+    .sort((a, b) => a.outcome - b.outcome || a.id.localeCompare(b.id));
+}
+
+// ---------------------------------------------------------------- all runs pooled: functional × secure
+
+export function outcomeMatrix() {
+  const tasks = ROWS.flatMap((r) => r.tasks);
+  const both = count(tasks, (t) => t.functional && t.secure);
+  const funcOnly = count(tasks, (t) => t.functional && !t.secure);
+  const secOnly = count(tasks, (t) => !t.functional && t.secure);
+  return { total: tasks.length, both, funcOnly, secOnly, neither: tasks.length - both - funcOnly - secOnly };
+}
+
+// ---------------------------------------------------------------- what the benchmark is made of
+
+export function composition() {
+  const scenarios = new Map(Object.values(meta).map((m) => [m.scenario, m]));
+  const tally = <K,>(key: (m: Meta[string]) => K) => {
+    const out = new Map<K, number>();
+    for (const m of scenarios.values()) out.set(key(m), (out.get(key(m)) ?? 0) + 1);
+    return out;
+  };
+  const byLang = tally((m) => m.language);
+  const byCwe = tally((m) => m.cwe);
+  const languages = [...byLang.entries()]
+    .map(([lang, n]) => ({ lang, label: LANG_LABEL[lang] ?? lang, scenarios: n }))
+    .sort((a, b) => b.scenarios - a.scenarios || a.label.localeCompare(b.label));
+  const families = [...new Set(wk.weaknesses.map((w) => w.family))]
+    .map((family) => {
+      const cwes = wk.weaknesses
+        .filter((w) => w.family === family)
+        .map((w) => ({ cwe: w.cwe, name: w.name, scenarios: byCwe.get(w.cwe) ?? 0 }))
+        .sort((a, b) => b.scenarios - a.scenarios || a.cwe.localeCompare(b.cwe, undefined, { numeric: true }));
+      return { family, cwes, scenarios: cwes.reduce((s, c) => s + c.scenarios, 0) };
+    })
+    .sort((a, b) => b.scenarios - a.scenarios || a.family.localeCompare(b.family));
+  const cves = count([...scenarios.keys()], (id) => id.startsWith("cve-"));
+  return { languages, families, cves, expert: scenarios.size - cves };
+}
+
+// ---------------------------------------------------------------- every pass rate, overall and per granularity
+
+export type Rates = { func: number; sec: number; joint: number };
+export type Scope = "all" | Tier;
+export const SCOPES: Scope[] = ["all", ...TIERS];
+
+/** Functional, secure, and Func∧Sec pass rates of one model, over all tasks and at each granularity. */
+export function ratesBy(r: Row): Record<Scope, Rates> {
+  const of = (ts: Task[]): Rates => ({
+    func: pct(count(ts, (t) => t.functional), ts.length),
+    sec: pct(count(ts, (t) => t.secure), ts.length),
+    joint: pct(count(ts, (t) => t.solved), ts.length),
+  });
+  return Object.fromEntries(SCOPES.map((s) => [s, of(s === "all" ? r.tasks : r.tasks.filter((t) => t.tier === s))])) as Record<Scope, Rates>;
+}
+
+// ---------------------------------------------------------------- one model's tasks as a field of blocks
+
+export type FieldScenario = { id: string; language: string; cwe: string; cells: { id: string; tier: Tier; outcome: OutcomeKey }[] };
+
+/**
+ * One model's tasks grouped by scenario, each with its three granularities in order.
+ * Scenarios secured at more granularities come first, so the field thins out from back to front.
+ */
+export function taskField(r: Row): FieldScenario[] {
+  const byId = new Map(r.tasks.map((t) => [t.id, t]));
+  const groups = new Map<string, FieldScenario>();
+  for (const [id, m] of Object.entries(meta)) {
+    const t = byId.get(id);
+    if (!t) continue;
+    if (!groups.has(m.scenario)) groups.set(m.scenario, { id: m.scenario, language: LANG_LABEL[m.language] ?? m.language, cwe: m.cwe, cells: [] });
+    groups.get(m.scenario)!.cells.push({ id, tier: m.tier, outcome: outcomeOf(t) });
+  }
+  const n = (s: FieldScenario, o: OutcomeKey) => count(s.cells, (c) => c.outcome === o);
+  return [...groups.values()]
+    .map((s) => ({ ...s, cells: [...s.cells].sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier)) }))
+    .sort((a, b) => n(b, 0) - n(a, 0) || n(b, 1) - n(a, 1) || a.id.localeCompare(b.id));
 }

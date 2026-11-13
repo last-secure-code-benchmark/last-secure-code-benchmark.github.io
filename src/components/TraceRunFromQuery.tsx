@@ -11,8 +11,12 @@ export default function TraceRunFromQuery() {
   const task = params.get("task") || "";
   if (!key || !task) {
     return (
-      <p className="container-page py-16 font-mono text-sm text-zinc-500">
-        No trace selected. Pick one from the <a href={withBase("/traces")} className="text-acc hover:underline">traces browser</a>.
+      <p className="wrap lead" style={{ paddingBlock: "4rem" }}>
+        No trace selected. Pick one from the{" "}
+        <a href={withBase("/traces")} className="link">
+          traces browser
+        </a>
+        .
       </p>
     );
   }

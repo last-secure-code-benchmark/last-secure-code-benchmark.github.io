@@ -18,9 +18,10 @@ export default function Reveal({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
-      setShown(true);
-      return;
+    // with reduced motion the stylesheet shows everything at once, so nothing depends on this
+    if (!("IntersectionObserver" in window)) {
+      const id = requestAnimationFrame(() => setShown(true));
+      return () => cancelAnimationFrame(id);
     }
     const io = new IntersectionObserver(
       (entries) => {

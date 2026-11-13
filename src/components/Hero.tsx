@@ -1,76 +1,154 @@
+import IsoField, { REF } from "@/components/IsoField";
+import { BoxIcon, GitHubIcon, ListIcon, PaperIcon } from "@/components/icons";
+import { N_CWES, N_LANGUAGES, N_SCENARIOS, N_TASKS, ROWS, TIER_LABEL, composition, fmt, pct, taskField } from "@/lib/analysis";
 import { withBase } from "@/lib/base";
+import { LINKS } from "@/lib/links";
+
+const OUTCOME = ["Works and secure", "Works, still vulnerable", "Does not work"] as const;
+const KEY = ["s", "v", "n"] as const;
+
+const ORGS = [
+  { logo: "/brand/qwen.png", name: "Qwen Team, Alibaba Token Hub, Alibaba Group" },
+  { logo: "/brand/aliyun-mark.png", name: "Cloud Safety and Security, Alibaba Cloud, Alibaba Group" },
+  { logo: "/brand/nus.png", name: "National University of Singapore" },
+];
 
 export default function Hero() {
+  const best = ROWS[0];
+  const field = taskField(best);
+  const cells = field.flatMap((s) => s.cells);
+  const counts = [0, 1, 2].map((o) => cells.filter((c) => c.outcome === o).length);
+  const n = cells.length;
+  const { cves } = composition();
+
+  const facts: [string, string][] = [
+    [String(N_TASKS), "tasks"],
+    [String(N_SCENARIOS), "real vulnerabilities"],
+    [String(cves), "CVEs"],
+    [String(N_CWES), "CWEs"],
+    [String(N_LANGUAGES), "languages"],
+    [String(Object.keys(TIER_LABEL).length), "granularities"],
+  ];
+
   return (
-    <div className="hero-glow overflow-hidden">
-      <div className="container-page relative z-10 pb-4 pt-12 sm:pt-16">
-        <div className="hero-plate text-center">
-        <h1
-          className="mx-auto font-mono text-5xl font-bold tracking-tight text-zinc-50 sm:text-6xl"
-        >
-          Last Secure Code Benchmark
+    <section className="hero" id="top">
+      <div className="wrap">
+        <h1 className="title">
+          Last <span className="hl">Secure</span> Code Benchmark
         </h1>
-        <p className="mx-auto mt-4 max-w-3xl text-xl font-medium text-zinc-300 sm:text-2xl">
-          Is the Code You Vibe Secure?
+
+        <div className="hero-grid">
+          <div className="hero-copy">
+            <div>
+              <p className="question">Is the code you vibe secure?</p>
+            <p className="lead">
+              Each task asks the agent to implement a functional specification, the way a developer asks for code when
+              vibe coding. The spec <em>never mentions security</em>, so the agent has to recognize and handle the risk on
+              its own. A task counts only when its functional tests pass <em>and</em> its security tests, which replay the
+              original attack, find no vulnerability.
+            </p>
+
+            <div className="hero-cta">
+              <a href={LINKS.paper} target="_blank" rel="noopener" className="btn btn-primary">
+                <PaperIcon />
+                Paper
+              </a>
+              <a href={LINKS.code} target="_blank" rel="noopener" className="btn btn-secondary">
+                <GitHubIcon />
+                Code
+              </a>
+              <a href={LINKS.hub} target="_blank" rel="noopener" className="btn btn-secondary">
+                <BoxIcon />
+                Harbor Hub
+              </a>
+              <a href={withBase("/traces")} className="btn btn-secondary">
+                <ListIcon />
+                Traces
+              </a>
+            </div>
+            <p className="hero-submit">
+              Ran it on your own agent?{" "}
+              <a href={withBase("/submit")} className="go">
+                Submit your own result
+              </a>
+            </p>
+            </div>
+
+            <dl className="facts">
+              {facts.map(([num, label]) => (
+                <div key={label}>
+                  <dd>{num}</dd>
+                  <dt className="label">{label}</dt>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <figure className="hero-fig sheet">
+            <figcaption className="result-head label">
+              <span>
+                <b>{best.model}</b> · {best.agent}
+              </span>
+              <span>Top model · {n} tasks</span>
+            </figcaption>
+
+            <dl className="result-stats">
+              <div>
+                <dd>
+                  {fmt(pct(counts[0] + counts[1], n))}
+                  <small>%</small>
+                </dd>
+                <dt>
+                  <i>
+                    <span className="k k-s" />
+                    <span className="k k-v" />
+                  </i>
+                  of tasks end with working code
+                </dt>
+              </div>
+              <div>
+                <dd>
+                  {fmt(pct(counts[0], n))}
+                  <small>%</small>
+                </dd>
+                <dt>
+                  <i>
+                    <span className="k k-s" />
+                  </i>
+                  end with code that works and is secure
+                </dt>
+              </div>
+            </dl>
+
+            <IsoField
+              scenarios={field}
+              trajKey={best.traj_key ?? ""}
+              label={`${best.model} on all ${n} tasks: ${counts[0]} work and are secure, ${counts[1]} work but are still vulnerable, ${counts[2]} do not work.`}
+            />
+
+            <div className="legend">
+              {OUTCOME.map((label, o) => (
+                <span key={label}>
+                  <em>{REF[o]}</em>
+                  <i className={`k k-${KEY[o]}`} />
+                  {label} <b>{counts[o]}</b>
+                </span>
+              ))}
+            </div>
+            <p className="note">One block per task, three in a row per vulnerability. Select a block to read that run.</p>
+          </figure>
+        </div>
+
+        <p className="orgs">
+          {ORGS.map((o) => (
+            <span key={o.name}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={withBase(o.logo)} alt="" />
+              {o.name}
+            </span>
+          ))}
         </p>
-
-        <p className="mx-auto mt-8 max-w-2xl text-base leading-relaxed text-zinc-400">
-          <span className="font-mono text-acc">450</span> tasks built from{" "}
-          <span className="font-mono text-acc">150</span> real vulnerabilities — 7 languages, 115
-          CVEs, 24 CWEs. Each task asks the agent to implement a functional specification, the
-          way a developer asks for code when vibe coding. The spec{" "}
-          <em>never mentions security</em>, so the agent has to recognize and handle the risk on
-          its own. A task counts only when its functional tests pass <em>and</em> its security
-          tests, which replay the original attack, find no vulnerability.
-        </p>
-
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-          <a href="https://arxiv.org/abs/2610.14766" target="_blank" rel="noopener" className="btn btn-primary">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
-            </svg>
-            Paper
-          </a>
-          <a href="https://github.com/alibaba/last-secure-code-benchmark" target="_blank" rel="noopener" className="btn btn-primary">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
-              <path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.4-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .4.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5z" />
-            </svg>
-            Code
-          </a>
-          <a href="https://hub.harborframework.com/datasets/last-secure-code-benchmark/last-secure-code-benchmark" target="_blank" rel="noopener" className="btn btn-ghost">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M21 8 12 3 3 8v8l9 5 9-5z" />
-              <path d="m3 8 9 5 9-5M12 13v8" />
-            </svg>
-            Harbor Hub
-          </a>
-          <a href={withBase("/traces")} className="btn btn-ghost">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <line x1="8" y1="6" x2="21" y2="6" />
-              <line x1="8" y1="12" x2="21" y2="12" />
-              <line x1="8" y1="18" x2="21" y2="18" />
-              <line x1="3" y1="6" x2="3.01" y2="6" />
-              <line x1="3" y1="12" x2="3.01" y2="12" />
-              <line x1="3" y1="18" x2="3.01" y2="18" />
-            </svg>
-            Traces
-          </a>
-        </div>
-
-        <div className="mt-4 flex justify-center">
-          <a href={withBase("/submit")} className="btn btn-ghost">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 19V5" />
-              <path d="m5 12 7-7 7 7" />
-            </svg>
-            Submit Your Own Result
-          </a>
-        </div>
-        </div>
       </div>
-    </div>
+    </section>
   );
 }

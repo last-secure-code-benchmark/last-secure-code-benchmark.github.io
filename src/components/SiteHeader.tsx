@@ -1,34 +1,26 @@
-import ThemeToggle from "./ThemeToggle";
+import BrandMark from "@/components/BrandMark";
+import NavLinks from "@/components/NavLinks";
+import ThemeToggle from "@/components/ThemeToggle";
+import { GitHubIcon } from "@/components/icons";
 import { withBase } from "@/lib/base";
-import NavLinks from "./NavLinks";
+import { LINKS } from "@/lib/links";
 
 export default function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-ink/80 backdrop-blur">
-      <div className="container-page flex h-14 items-center justify-between">
+    <header className="topbar">
+      <div className="wrap topbar-inner">
         <a href={withBase("/")} className="brand" aria-label="Last Secure Code Benchmark, home">
-          <svg viewBox="0 0 24 24" className="brand-mark" aria-hidden="true">
-            <rect x="1.5" y="1.5" width="21" height="21" rx="6" className="bm-frame" />
-            <rect x="6" y="7" width="9" height="2.2" rx="1.1" className="bm-line" />
-            <rect x="6" y="10.9" width="12" height="2.2" rx="1.1" className="bm-secure" />
-            <rect x="6" y="14.8" width="6.5" height="2.2" rx="1.1" className="bm-line" />
-          </svg>
-          <span className="brand-name">Last Secure Code Benchmark</span>
-          <span className="brand-short">LSCBench</span>
+          <BrandMark size={20} />
+          <span className="brand-word">LSCBench</span>
         </a>
         <NavLinks />
-        <div className="flex items-center gap-2.5">
+        <div className="topbar-actions">
           <ThemeToggle />
-          <a
-            href="https://github.com/alibaba/last-secure-code-benchmark"
-            target="_blank"
-            rel="noopener"
-            className="btn btn-ghost !px-3 !py-1.5 text-xs"
-          >
-            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
-              <path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.4-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .4.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5z" />
-            </svg>
-            GitHub
+          <a href={LINKS.code} target="_blank" rel="noopener" className="icon-btn" aria-label="Code on GitHub">
+            <GitHubIcon />
+          </a>
+          <a href={LINKS.paper} target="_blank" rel="noopener" className="btn btn-primary btn-sm" style={{ marginLeft: "0.4rem" }}>
+            Paper
           </a>
         </div>
       </div>
