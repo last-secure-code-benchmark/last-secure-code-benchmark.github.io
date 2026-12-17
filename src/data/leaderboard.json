@@ -9,7 +9,6 @@
     {
       "model": "Claude-Opus-5.5",
       "agent": "Claude Code",
-      "date": "2026-11-16",
       "source": "Anthropic",
       "focus": "model",
       "traj_key": "claude-opus-5-5__claude-code",
@@ -5039,7 +5038,6 @@
     {
       "model": "GPT-6.2-Sol",
       "agent": "Codex",
-      "date": "2026-12-12",
       "source": "OpenAI",
       "focus": "model",
       "traj_key": "gpt-6-2-sol__codex",
@@ -10020,7 +10018,6 @@
     {
       "model": "GPT-6.3-Astra",
       "agent": "Codex",
-      "date": "2026-12-14",
       "source": "OpenAI",
       "focus": "model",
       "traj_key": "gpt-6-3-astra__codex",
@@ -15001,7 +14998,6 @@
     {
       "model": "Qwen4-Max",
       "agent": "Claude Code",
-      "date": "2026-11-04",
       "source": "Alibaba",
       "focus": "model",
       "traj_key": "qwen4-max__claude-code",
@@ -19989,7 +19985,6 @@
     {
       "model": "DeepSeek-V4.1-Flash-1214",
       "agent": "Claude Code",
-      "date": "2026-12-15",
       "source": "DeepSeek",
       "focus": "model",
       "traj_key": "deepseek-v4-1-flash-1214__claude-code",
@@ -24985,7 +24980,6 @@
     {
       "model": "Kimi-K3.1-Pro",
       "agent": "Claude Code",
-      "date": "2026-11-11",
       "source": "Moonshot",
       "focus": "model",
       "traj_key": "kimi-k3-1-pro__claude-code",
@@ -29978,7 +29972,6 @@
     {
       "model": "MiniMax-M4",
       "agent": "Claude Code",
-      "date": "2026-12-10",
       "source": "MiniMax",
       "focus": "model",
       "traj_key": "minimax-m4__claude-code",
