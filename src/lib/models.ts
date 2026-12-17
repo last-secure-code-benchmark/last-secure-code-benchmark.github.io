@@ -9,6 +9,7 @@ const MARKS: { test: RegExp; file: string; badge: string }[] = [
   { test: /^glm/i, file: "glm.svg", badge: "#2d2d2d" },
   { test: /^deepseek/i, file: "deepseek.svg", badge: "#ffffff" },
   { test: /^kimi/i, file: "kimi.svg", badge: "#000000" },
+  { test: /^minimax/i, file: "minimax.svg", badge: "#ffffff" },
 ];
 
 export function modelMark(model: string): { src: string; badge: string } | null {

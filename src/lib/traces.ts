@@ -1,7 +1,7 @@
 // Agent trajectories are not bundled with the site. They are read from the
-// release repository, pinned to a release tag, so the site always shows the
-// published traces. Set NEXT_PUBLIC_TRACES_BASE to point at another copy.
-const RELEASE_BASE = "https://raw.githubusercontent.com/alibaba/last-secure-code-benchmark/v1.0";
+// release repository's main branch, so newly published traces show up without
+// retagging. Set NEXT_PUBLIC_TRACES_BASE to point at another copy.
+const RELEASE_BASE = "https://raw.githubusercontent.com/alibaba/last-secure-code-benchmark/main";
 
 export const TRACES_BASE = (process.env.NEXT_PUBLIC_TRACES_BASE || `${RELEASE_BASE}/traces`).replace(/\/$/, "");
 export const TASKS_BASE = (process.env.NEXT_PUBLIC_TASKS_BASE || `${RELEASE_BASE}/tasks`).replace(/\/$/, "");
